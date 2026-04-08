@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reef Complex — CRM</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d1117;--surface:#161b22;--surface2:#1e2530;--border:#30363d;--text:#e6edf3;--muted:#7d8590;--accent:#58a6ff;--green:#3fb950;--red:#f85149;--orange:#d29922;--purple:#bc8cff;--teal:#39d353;--r:12px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;min-height:100vh}
+
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 20px;height:56px;position:sticky;top:0;z-index:100;flex-wrap:wrap;gap:8px}
+.logo{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:2px;color:var(--accent)}
+.logo span{color:var(--muted);font-size:12px;font-family:'DM Sans',sans-serif;letter-spacing:0;margin-left:10px}
+.tabs{display:flex;gap:4px;background:var(--bg);border-radius:8px;padding:4px}
+.tab{padding:6px 16px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:500;color:var(--muted);border:none;background:transparent;transition:all .2s;font-family:'DM Sans',sans-serif}
+.tab.active{background:var(--surface2);color:var(--text)}
+.tab:hover:not(.active){color:var(--text)}
+.topbar-right{display:flex;align-items:center;gap:8px}
+.today-badge{font-size:12px;color:var(--muted);background:var(--surface2);padding:4px 12px;border-radius:20px;border:1px solid var(--border);white-space:nowrap}
+.sync-btn{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);background:var(--surface2);padding:5px 12px;border-radius:20px;border:1px solid var(--border);cursor:pointer;transition:all .15s;font-family:'DM Sans',sans-serif;white-space:nowrap}
+.sync-btn:hover{color:var(--text);border-color:var(--accent)}
+.sync-btn.loading{color:var(--accent);border-color:var(--accent)}
+.sdot{width:7px;height:7px;border-radius:50%;background:var(--green);flex-shrink:0}
+.sdot.red{background:var(--red)}.sdot.orange{background:var(--orange)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spinning{animation:spin .8s linear infinite;display:inline-block}
+
+.page{display:none;padding:24px}.page.active{display:block}
+
+/* SETUP SCREEN */
+.setup{display:flex;align-items:center;justify-content:center;padding:60px 20px;min-height:calc(100vh - 56px)}
+.setup-box{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:32px;width:520px;max-width:100%}
+.setup-title{font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:1.5px;color:var(--accent);margin-bottom:4px}
+.setup-sub{color:var(--muted);font-size:13px;margin-bottom:24px;line-height:1.6}
+.sfield{margin-bottom:14px}
+.sfield label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin-bottom:5px}
+.sfield input{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:10px 12px;font-size:13px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .15s}
+.sfield input:focus{border-color:var(--accent)}
+.setup-btn{width:100%;padding:11px;background:var(--accent);color:#0d1117;border:none;border-radius:8px;font-family:'DM Sans',sans-serif;font-weight:600;font-size:14px;cursor:pointer;margin-top:6px}
+.setup-btn:hover{opacity:.88}
+.setup-hint{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.7;background:var(--surface2);border-radius:8px;padding:12px 14px}
+.setup-hint b{color:var(--text)}
+.err-box{background:rgba(248,81,73,.08);border:1px solid rgba(248,81,73,.25);border-radius:8px;padding:10px 14px;color:var(--red);font-size:13px;margin-bottom:12px;display:none}
+
+/* STATS */
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:20px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px 18px}
+.stat-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px}
+.stat-value{font-family:'Bebas Neue',sans-serif;font-size:30px;letter-spacing:1px}
+.sv-blue{color:var(--accent)}.sv-green{color:var(--green)}.sv-red{color:var(--red)}.sv-orange{color:var(--orange)}.sv-purple{color:var(--purple)}
+
+/* FILTER */
+.filter-bar{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.fb{padding:4px 12px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;font-size:12px;font-family:'DM Sans',sans-serif;transition:all .15s}
+.fb:hover,.fb.on{background:var(--surface2);color:var(--text);border-color:var(--accent)}
+
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.section-title{font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:1.5px;color:var(--muted)}
+.add-btn{display:flex;align-items:center;gap:5px;padding:7px 14px;background:var(--accent);color:#0d1117;border:none;border-radius:8px;font-family:'DM Sans',sans-serif;font-weight:600;font-size:13px;cursor:pointer;transition:opacity .15s}
+.add-btn:hover{opacity:.85}
+
+/* TABLE */
+.table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:auto}
+table{width:100%;border-collapse:collapse;min-width:900px}
+thead th{background:var(--surface2);padding:9px 12px;text-align:left;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);border-bottom:1px solid var(--border);white-space:nowrap}
+tbody tr{border-bottom:1px solid var(--border);transition:background .12s;cursor:pointer}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:var(--surface2)}
+td{padding:10px 12px;vertical-align:middle}
+.room-tag{font-family:'Bebas Neue',sans-serif;font-size:14px;letter-spacing:1px;color:var(--accent)}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap}
+.b-occ{background:rgba(63,185,80,.12);color:var(--green);border:1px solid rgba(63,185,80,.3)}
+.b-free{background:rgba(248,81,73,.12);color:var(--red);border:1px solid rgba(248,81,73,.3)}
+.b-clean{background:rgba(88,166,255,.12);color:var(--accent);border:1px solid rgba(88,166,255,.3)}
+.b-dirty{background:rgba(210,153,34,.12);color:var(--orange);border:1px solid rgba(210,153,34,.3)}
+.b-chk{background:rgba(188,140,255,.12);color:var(--purple);border:1px solid rgba(188,140,255,.3)}
+.b-vok{background:rgba(57,211,83,.12);color:var(--teal);border:1px solid rgba(57,211,83,.3)}
+.b-vexp{background:rgba(248,81,73,.12);color:var(--red);border:1px solid rgba(248,81,73,.3)}
+.b-vna{background:rgba(125,133,144,.1);color:var(--muted);border:1px solid var(--border)}
+.dot{width:5px;height:5px;border-radius:50%;background:currentColor;display:inline-block}
+.ps{color:var(--muted);text-decoration:line-through;font-size:12px}
+.pr{color:var(--green);font-weight:600;font-size:13px}
+.dl-ok{color:var(--muted);font-size:12px}
+.dl-warn{color:var(--orange);font-weight:600;font-size:12px}
+.dl-crit{color:var(--red);font-weight:600;font-size:12px}
+.nc{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:12px}
+
+/* MODAL */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:500;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;width:540px;max-width:96vw;max-height:92vh;overflow-y:auto;box-shadow:0 24px 64px rgba(0,0,0,.7);display:flex;flex-direction:column}
+.mhead{padding:18px 22px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--surface);z-index:2;border-radius:16px 16px 0 0}
+.mroom{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:1.5px;color:var(--accent)}
+.mclose{background:var(--surface2);border:1px solid var(--border);color:var(--muted);width:28px;height:28px;border-radius:6px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.mclose:hover{color:var(--text);background:var(--border)}
+.mbody{padding:18px 22px;display:flex;flex-direction:column;gap:18px}
+.msec{display:flex;flex-direction:column;gap:9px}
+.msec-t{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);padding-bottom:6px;border-bottom:1px solid var(--border)}
+.mg2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mf label{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);display:block;margin-bottom:4px}
+.mi,.ms,.md{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:8px 10px;font-size:13px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .15s}
+.mi:focus,.ms:focus,.md:focus{border-color:var(--accent)}
+textarea.mi{resize:vertical;min-height:58px}
+.mactions{display:flex;gap:8px;padding:12px 22px 18px;position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--border);border-radius:0 0 16px 16px}
+.msave{flex:1;padding:10px;background:var(--accent);color:#0d1117;border:none;border-radius:8px;font-family:'DM Sans',sans-serif;font-weight:600;font-size:14px;cursor:pointer;transition:opacity .15s}
+.msave:hover{opacity:.85}
+.msave:disabled{opacity:.5;cursor:not-allowed}
+.mdel{padding:10px 16px;background:rgba(248,81,73,.1);color:var(--red);border:1px solid rgba(248,81,73,.3);border-radius:8px;font-family:'DM Sans',sans-serif;font-size:13px;cursor:pointer;transition:all .15s}
+.mdel:hover{background:rgba(248,81,73,.2)}
+
+/* INFO BANNER */
+.info-banner{background:rgba(88,166,255,.07);border:1px solid rgba(88,166,255,.2);border-radius:10px;padding:10px 14px;font-size:12px;color:var(--muted);margin-bottom:14px;display:flex;gap:8px;align-items:flex-start;line-height:1.6}
+.info-banner b{color:var(--text)}
+.info-banner a{color:var(--accent)}
+
+/* CHESS */
+.cc{display:flex;align-items:center;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.cc label{font-size:12px;color:var(--muted)}
+.cc input[type=date]{background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:5px 9px;font-size:13px;font-family:'DM Sans',sans-serif;outline:none}
+.cc input[type=date]:focus{border-color:var(--accent)}
+.cb{padding:5px 12px;border-radius:6px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;font-size:12px;font-family:'DM Sans',sans-serif}
+.cb:hover{background:var(--border)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+.li{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted)}
+.lb{width:13px;height:13px;border-radius:3px}
+.lb1{background:rgba(63,185,80,.25);border:1px solid rgba(63,185,80,.5)}
+.lb2{background:rgba(88,166,255,.3);border:1px solid rgba(88,166,255,.6)}
+.lb3{background:rgba(248,81,73,.2);border:1px solid rgba(248,81,73,.5)}
+.lb4{background:var(--surface2);border:1px solid var(--border)}
+.lb5{border:2px solid var(--accent)}
+.cwrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow-x:auto}
+.chr{display:flex;position:sticky;top:0;z-index:10}
+.crow{display:flex;border-bottom:1px solid var(--border)}
+.crow:last-child{border-bottom:none}
+.crl{width:100px;min-width:100px;background:var(--surface2);border-right:1px solid var(--border);display:flex;align-items:center;padding:0 12px;font-family:'Bebas Neue',sans-serif;font-size:13px;letter-spacing:1px;color:var(--accent);height:36px;cursor:pointer;user-select:none}
+.crl:hover{background:#252d38}
+.cdl{min-width:34px;width:34px;background:var(--surface2);border-right:1px solid var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;height:36px}
+.cdl .dn{font-size:10px;font-weight:600;color:var(--text)}
+.cdl .dm{font-size:8px;color:var(--muted)}
+.cdl.tc{background:rgba(88,166,255,.12)}.cdl.tc .dn{color:var(--accent)}
+.cdl.we{background:rgba(188,140,255,.07)}
+.cell{min-width:34px;width:34px;height:36px;border-right:1px solid rgba(48,54,61,.4);display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:600;position:relative}
+.cell.occ{background:rgba(63,185,80,.18);color:var(--green)}
+.cell.occ:hover{background:rgba(63,185,80,.3)}
+.cell.fc:hover{background:rgba(88,166,255,.08)}
+.cell.ci{background:rgba(88,166,255,.22);color:var(--accent)}
+.cell.co{background:rgba(248,81,73,.16);color:var(--red)}
+.cell.tcc{outline:2px solid var(--accent);outline-offset:-2px}
+.cell .tt{display:none;position:absolute;bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:4px 9px;white-space:nowrap;z-index:200;font-size:11px;color:var(--text);pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,.5)}
+.cell:hover .tt{display:block}
+
+/* LOADING */
+.ldr{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px;gap:12px;color:var(--muted);font-size:13px}
+.sp{width:26px;height:26px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
+
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">REEF COMPLEX <span>Nha Trang · CRM</span></div>
+  <div class="tabs">
+    <button class="tab active" onclick="showPage('registry',this)">📋 Реестр</button>
+    <button class="tab" onclick="showPage('chess',this)">♟️ Шахматка</button>
+  </div>
+  <div class="topbar-right">
+    <button class="sync-btn" id="syncBtn" onclick="loadData()">
+      <span class="sdot" id="sdot"></span>
+      <span id="slabel">Обновить</span>
+    </button>
+    <div class="today-badge" id="todayBadge"></div>
+  </div>
+</div>
+
+<!-- REGISTRY PAGE -->
+<div class="page active" id="page-registry">
+  <div id="setupWrap"></div>
+  <div id="loadingWrap" class="ldr" style="display:none"><div class="sp"></div>Загрузка данных…</div>
+  <div id="mainWrap" style="display:none">
+    <div class="info-banner" id="sheetBanner">
+      📊 Данные из Google Таблицы. Чтобы добавить/изменить запись — <a id="sheetLink" href="#" target="_blank">открыть таблицу →</a> или нажать кнопку ниже.
+    </div>
+    <div class="stats" id="statsRow"></div>
+    <div class="filter-bar">
+      <button class="fb on" onclick="setF('all',this)">Все</button>
+      <button class="fb" onclick="setF('occupied',this)">Занятые</button>
+      <button class="fb" onclick="setF('free',this)">Свободные</button>
+      <button class="fb" onclick="setF('dirty',this)">Нужна уборка</button>
+      <button class="fb" onclick="setF('visa',this)">Виза &lt;30 дн</button>
+      <button class="fb" onclick="setF('checkout30',this)">Выезд &lt;30 дн</button>
+    </div>
+    <div class="section-header">
+      <div class="section-title">РЕЕСТР АПАРТАМЕНТОВ</div>
+      <button class="add-btn" onclick="openNew()">＋ Добавить бронь</button>
+    </div>
+    <div class="table-wrap">
+      <table><thead><tr>
+        <th>№</th><th>Апартамент</th><th>Статус</th><th>Гость</th>
+        <th>Заезд</th><th>Выезд</th><th>До выезда</th>
+        <th>Прайс VND</th><th>Реальная VND</th>
+        <th>Чистота</th><th>Виза</th><th>Заметки</th>
+      </tr></thead>
+      <tbody id="tbody"></tbody></table>
+    </div>
+  </div>
+</div>
+
+<!-- CHESS PAGE -->
+<div class="page" id="page-chess">
+  <div class="cc">
+    <label>От:</label><input type="date" id="cf" onchange="renderChess()">
+    <label>До:</label><input type="date" id="ct" onchange="renderChess()">
+    <button class="cb" onclick="cs(-30)">← 30д</button>
+    <button class="cb" onclick="cs(-7)">← 7д</button>
+    <button class="cb" onclick="ctoday()">Сегодня</button>
+    <button class="cb" onclick="cs(7)">7д →</button>
+    <button class="cb" onclick="cs(30)">30д →</button>
+  </div>
+  <div class="legend">
+    <div class="li"><div class="lb lb1"></div>Занято</div>
+    <div class="li"><div class="lb lb2"></div>Заезд</div>
+    <div class="li"><div class="lb lb3"></div>Выезд</div>
+    <div class="li"><div class="lb lb4"></div>Свободно</div>
+    <div class="li"><div class="lb lb5"></div>Сегодня</div>
+  </div>
+  <div class="cwrap"><div id="chess"></div></div>
+</div>
+
+<!-- MODAL -->
+<div class="overlay" id="ov" onclick="ovc(event)">
+  <div class="modal">
+    <div class="mhead">
+      <div class="mroom" id="mtitle">—</div>
+      <button class="mclose" onclick="closeM()">✕</button>
+    </div>
+    <div class="mbody">
+      <div class="msec">
+        <div class="msec-t">🏠 Бронирование</div>
+        <div class="mg2">
+          <div class="mf"><label>Апартамент</label><select class="ms" id="mroom"></select></div>
+          <div class="mf"><label>Статус</label>
+            <select class="ms" id="mstatus"><option value="occupied">Занята</option><option value="free">Свободна</option></select>
+          </div>
+        </div>
+        <div class="mf"><label>Гость (ФИО)</label><input class="mi" id="mguest" type="text" placeholder="Имя гостя"></div>
+        <div class="mg2">
+          <div class="mf"><label>Дата заезда</label><input class="md" id="mcheckin" type="date"></div>
+          <div class="mf"><label>Дата выезда</label><input class="md" id="mcheckout" type="date"></div>
+        </div>
+        <div class="mg2">
+          <div class="mf"><label>Прайс (VND)</label><input class="mi" id="mprice" type="number"></div>
+          <div class="mf"><label>Реальная цена (VND)</label><input class="mi" id="mreal" type="number"></div>
+        </div>
+      </div>
+      <div class="msec">
+        <div class="msec-t">🧹 Состояние номера</div>
+        <div class="mf"><label>Статус уборки</label>
+          <select class="ms" id="mclean"><option value="clean">✅ Чистый</option><option value="dirty">⚠️ Нужна уборка</option><option value="check">🔍 На проверке</option></select>
+        </div>
+        <div class="mf"><label>Заметки по состоянию</label><textarea class="mi" id="mcleannotes" placeholder="Состояние номера после выезда…"></textarea></div>
+      </div>
+      <div class="msec">
+        <div class="msec-t">🛂 Виза</div>
+        <div class="mg2">
+          <div class="mf"><label>Срок действия</label><input class="md" id="mvisadate" type="date"></div>
+          <div class="mf"><label>Тип визы</label>
+            <select class="ms" id="mvisatype"><option value="">Не указан</option><option value="tourist">Туристическая</option><option value="business">Бизнес</option><option value="resident">Резидентская</option><option value="e-visa">E-виза</option></select>
+          </div>
+        </div>
+        <div class="mf"><label>Заметки по визе</label><textarea class="mi" id="mvisanotes" placeholder="Паспортные данные, продление…"></textarea></div>
+      </div>
+
+      <!-- Инструкция как сохранить -->
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;font-size:12px;color:var(--muted);line-height:1.7">
+        <b style="color:var(--text)">💡 Как сохранить изменения:</b><br>
+        Нажмите «Копировать строку» → откройте Google Таблицу → вставьте новую строку или обновите существующую → нажмите «Обновить» в CRM.
+      </div>
+    </div>
+    <div class="mactions">
+      <button class="msave" id="msave" onclick="copyRow()">📋 Копировать строку для таблицы</button>
+      <button class="mdel" onclick="closeM()">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════
+// ВСТАВЬТЕ СЮДА ID ВАШЕЙ GOOGLE ТАБЛИЦЫ:
+const SHEET_ID = '1Er41fiOJWu3XWcZXok_KRM_SEFQzmFejtFrK4-dmdz4';
+// ════════════════════════════════════════
+
+const TODAY = new Date(); TODAY.setHours(0,0,0,0);
+const MRU = ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+const ROOMS = ['P-1102C','P-1102B','P-1104','P-1116A','P-1116B','P-1118','P-1122','P-1124','P-1126A','P-1126B','P-1126C'];
+
+let APTS = [];
+let curF = 'all';
+let editIdx = null;
+
+// helpers
+const pd = s => { if(!s) return null; const d=new Date(s); d.setHours(0,0,0,0); return isNaN(d)?null:d; };
+const fmt = d => d ? d.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric'}) : '—';
+const fmtN = n => new Intl.NumberFormat('ru-RU').format(n||0);
+const dv = d => d.toISOString().slice(0,10);
+const du = d => d ? Math.ceil((d-TODAY)/864e5) : null;
+
+// ── INIT ──
+function init(){
+  document.getElementById('todayBadge').textContent =
+    TODAY.toLocaleDateString('ru-RU',{day:'2-digit',month:'long',year:'numeric'});
+  ROOMS.forEach(r=>{ const o=document.createElement('option'); o.value=r; o.textContent=r; document.getElementById('mroom').appendChild(o); });
+  initChess();
+
+  if(false){
+    showSetup();
+  } else {
+    document.getElementById('setupWrap').innerHTML='';
+    setSheetLink(SHEET_ID);
+    loadData();
+  }
+}
+
+function showSetup(){
+  document.getElementById('setupWrap').innerHTML=`
+    <div class="setup">
+      <div class="setup-box">
+        <div class="setup-title">Подключение к Google Таблице</div>
+        <div class="setup-sub">Введите ID вашей Google Таблицы. Таблица должна быть опубликована для всех (подробнее в инструкции).</div>
+        <div class="err-box" id="serr"></div>
+        <div class="sfield">
+          <label>ID Google Таблицы</label>
+          <input type="text" id="sid" placeholder="1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms">
+        </div>
+        <button class="setup-btn" onclick="connectSheet()">✓ Подключить</button>
+        <div class="setup-hint">
+          <b>Где взять ID таблицы?</b><br>
+          Открыть Google Таблицу → в адресной строке найти:<br>
+          docs.google.com/spreadsheets/d/<b style="color:var(--accent)">ВОТ_ЭТО_И_ЕСТЬ_ID</b>/edit<br><br>
+          <b>Важно:</b> таблица должна быть опубликована:<br>
+          Файл → Поделиться → Опубликовать в интернете → Опубликовать
+        </div>
+      </div>
+    </div>`;
+}
+
+function connectSheet(){
+  const id = document.getElementById('sid').value.trim();
+  if(!id){ document.getElementById('serr').textContent='Введите ID таблицы'; document.getElementById('serr').style.display='block'; return; }
+  localStorage.setItem('reef_sheet_id', id);
+  document.getElementById('setupWrap').innerHTML='';
+  setSheetLink(id);
+  loadDataWithId(id);
+}
+
+function setSheetLink(id){
+  const link = document.getElementById('sheetLink');
+  if(link) link.href = `https://docs.google.com/spreadsheets/d/${id}/edit`;
+}
+
+// ── LOAD FROM GOOGLE SHEETS (published CSV) ──
+async function loadData(){
+  const id = SHEET_ID || localStorage.getItem('reef_sheet_id');
+  if(!id){ showSetup(); return; }
+  loadDataWithId(id);
+}
+
+async function loadDataWithId(id){
+  setSS('loading','Загрузка…');
+  document.getElementById('loadingWrap').style.display='flex';
+  document.getElementById('mainWrap').style.display='none';
+  setSheetLink(id);
+
+  // Google Sheets published CSV URL
+  const url = `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&sheet=Sheet1`;
+  try{
+    const r = await fetch(url+'&t='+Date.now());
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const csv = await r.text();
+    APTS = parseCSV(csv);
+    document.getElementById('loadingWrap').style.display='none';
+    document.getElementById('mainWrap').style.display='block';
+    renderStats(); renderRegistry(); renderChess();
+    setSS('ok','Обновлено');
+  } catch(e){
+    document.getElementById('loadingWrap').style.display='none';
+    setSS('err','Ошибка загрузки');
+    // fallback to demo data
+    APTS = getDemoData();
+    document.getElementById('mainWrap').style.display='block';
+    document.getElementById('sheetBanner').innerHTML =
+      `⚠️ Не удалось загрузить таблицу. Проверьте что таблица опубликована. <a href="https://docs.google.com/spreadsheets/d/${id}/edit" target="_blank">Открыть таблицу →</a> Показаны демо-данные.`;
+    renderStats(); renderRegistry(); renderChess();
+  }
+}
+
+function parseCSV(csv){
+  const lines = csv.trim().split('\n');
+  if(lines.length < 2) return [];
+  // skip header row (row 0)
+  return lines.slice(1).map((line,i) => {
+    const cols = parseCSVLine(line);
+    return {
+      idx: i,
+      room:       clean(cols[0]),
+      status:     clean(cols[1]) || 'free',
+      guest:      clean(cols[2]),
+      checkin:    clean(cols[3]),
+      checkout:   clean(cols[4]),
+      price:      parseInt(clean(cols[5]))||0,
+      real:       parseInt(clean(cols[6]))||0,
+      clean:      clean(cols[7]) || 'clean',
+      cleanNotes: clean(cols[8]),
+      visaDate:   clean(cols[9]),
+      visaType:   clean(cols[10]),
+      visaNotes:  clean(cols[11]),
+    };
+  }).filter(a=>a.room);
+}
+
+function parseCSVLine(line){
+  const result=[], re=/("(?:[^"]|"")*"|[^,]*),?/g;
+  let m;
+  while((m=re.exec(line))!==null){
+    if(m.index===re.lastIndex) { re.lastIndex++; break; }
+    let v=m[1];
+    if(v.startsWith('"')&&v.endsWith('"')) v=v.slice(1,-1).replace(/""/g,'"');
+    result.push(v);
+  }
+  return result;
+}
+const clean = s => (s||'').trim().replace(/^"|"$/g,'');
+
+function setSS(state, label){
+  const btn=document.getElementById('syncBtn');
+  const dot=document.getElementById('sdot');
+  document.getElementById('slabel').textContent=label;
+  dot.className='sdot'+(state==='err'?' red':state==='loading'?' orange':'');
+  btn.className='sync-btn'+(state==='loading'?' loading':'');
+}
+
+// ── DEMO DATA (когда таблица не подключена) ──
+function getDemoData(){
+  return [
+    {idx:0,room:'P-1102C',status:'occupied',guest:'Mo',checkin:'2025-01-12',checkout:'2026-12-02',price:6000000,real:4000000,clean:'clean',cleanNotes:'',visaDate:'',visaType:'',visaNotes:''},
+    {idx:1,room:'P-1102B',status:'occupied',guest:'Mo',checkin:'2025-12-11',checkout:'2026-12-02',price:5000000,real:4000000,clean:'clean',cleanNotes:'',visaDate:'',visaType:'',visaNotes:''},
+    {idx:2,room:'P-1104',status:'occupied',guest:'Larisa (мама Арслана)',checkin:'2025-10-11',checkout:'2026-10-05',price:8500000,real:7500000,clean:'clean',cleanNotes:'',visaDate:'',visaType:'',visaNotes:''},
+    {idx:3,room:'P-1116A',status:'occupied',guest:'Lợi',checkin:'2025-10-10',checkout:'2026-10-10',price:5500000,real:5000000,clean:'clean',cleanNotes:'',visaDate:'',visaType:'',visaNotes:''},
+    {idx:4,room:'P-1116B',status:'occupied',guest:"Daria's mom",checkin:'2026-06-03',checkout:'2026-12-04',price:5500000,real:5500000,clean:'clean',cleanNotes:'',visaDate:'',visaType:'',visaNotes:''},
+    {idx:5,room:'P-1118',status:'occupied',guest:'',checkin:'2026-04-02',checkout:'2026-05-02',price:9500000,real:8500000,clean:'clean',cleanNotes:'',visaDate:'',visaType:'',visaNotes:''},
+    {idx:6,room:'P-1122',status:'occupied',guest:'Arsalan',checkin:'2025-10-04',checkout:'2026-04-04',price:10000000,real:9500000,clean:'clean',cleanNotes:'',visaDate:'',visaType:'',visaNotes:''},
+    {idx:7,room:'P-1124',status:'occupied',guest:'Daria',checkin:'2025-04-23',checkout:'2026-05-05',price:9000000,real:8500000,clean:'clean',cleanNotes:'',visaDate:'',visaType:'',visaNotes:''},
+    {idx:8,room:'P-1126A',status:'occupied',guest:'Ankudinov',checkin:'2026-02-13',checkout:'2026-04-30',price:5500000,real:5500000,clean:'clean',cleanNotes:'',visaDate:'',visaType:'',visaNotes:''},
+    {idx:9,room:'P-1126B',status:'occupied',guest:'Alek',checkin:'2025-11-21',checkout:'2026-05-21',price:5500000,real:5000000,clean:'clean',cleanNotes:'',visaDate:'',visaType:'',visaNotes:''},
+    {idx:10,room:'P-1126C',status:'occupied',guest:'Larisa (assistant)',checkin:'2026-03-01',checkout:'2026-06-01',price:6000000,real:5800000,clean:'clean',cleanNotes:'',visaDate:'',visaType:'',visaNotes:''},
+  ];
+}
+
+// ── STATS & REGISTRY ──
+function renderStats(){
+  const t=ROOMS.length,o=APTS.filter(a=>a.status==='occupied').length;
+  const d=APTS.filter(a=>a.clean==='dirty').length;
+  const rv=APTS.filter(a=>a.status==='occupied').reduce((s,a)=>s+(a.real||0),0);
+  document.getElementById('statsRow').innerHTML=`
+    <div class="stat-card"><div class="stat-label">Загрузка</div><div class="stat-value sv-blue">${Math.round(o/t*100)}%</div></div>
+    <div class="stat-card"><div class="stat-label">Занято / Всего</div><div class="stat-value sv-green">${o}/${t}</div></div>
+    <div class="stat-card"><div class="stat-label">Свободно</div><div class="stat-value sv-red">${t-o}</div></div>
+    <div class="stat-card"><div class="stat-label">Нужна уборка</div><div class="stat-value sv-orange">${d}</div></div>
+    <div class="stat-card"><div class="stat-label">Выручка / мес.</div><div class="stat-value sv-purple">${fmtN(rv)}</div></div>`;
+}
+
+function setF(f,btn){ curF=f; document.querySelectorAll('.fb').forEach(b=>b.classList.remove('on')); btn.classList.add('on'); renderRegistry(); }
+
+function getFiltered(){
+  return APTS.filter(a=>{
+    if(curF==='occupied') return a.status==='occupied';
+    if(curF==='free') return a.status==='free';
+    if(curF==='dirty') return a.clean==='dirty';
+    if(curF==='visa'){ if(!a.visaDate) return false; const d=du(pd(a.visaDate)); return d!=null&&d>=0&&d<=30; }
+    if(curF==='checkout30'){ if(!a.checkout) return false; const d=du(pd(a.checkout)); return d!=null&&d>=0&&d<=30; }
+    return true;
+  });
+}
+
+function renderRegistry(){
+  const rows=getFiltered();
+  document.getElementById('tbody').innerHTML=rows.map((a,i)=>{
+    const cd=pd(a.checkout),dl=du(cd);
+    const dlc=dl==null?'dl-ok':dl<0?'dl-crit':dl<=7?'dl-crit':dl<=30?'dl-warn':'dl-ok';
+    const dlt=dl==null?'—':dl<0?`Выехал ${-dl}д назад`:`${dl} дн`;
+    const sb=a.status==='occupied'?`<span class="badge b-occ"><span class="dot"></span>Занята</span>`:`<span class="badge b-free"><span class="dot"></span>Свободна</span>`;
+    const cb={clean:`<span class="badge b-clean">✅ Чисто</span>`,dirty:`<span class="badge b-dirty">⚠️ Уборка</span>`,check:`<span class="badge b-chk">🔍 Проверка</span>`}[a.clean]||'';
+    let vb=`<span class="badge b-vna">—</span>`;
+    if(a.visaDate){ const vd=pd(a.visaDate),df=du(vd); vb=df<0?`<span class="badge b-vexp">❌ Истекла</span>`:df<=30?`<span class="badge b-vexp">⚠️ ${df}д</span>`:`<span class="badge b-vok">✅ ${fmt(vd)}</span>`; }
+    const note=a.cleanNotes||a.visaNotes||'';
+    return `<tr onclick="openModal(${a.idx})">
+      <td style="color:var(--muted);font-size:12px">${i+1}</td>
+      <td><span class="room-tag">${a.room}</span></td><td>${sb}</td>
+      <td>${a.guest||'<span style="color:var(--muted)">—</span>'}</td>
+      <td style="font-size:12px">${a.checkin?fmt(pd(a.checkin)):'—'}</td>
+      <td style="font-size:12px">${a.checkout?fmt(pd(a.checkout)):'—'}</td>
+      <td><span class="${dlc}">${dlt}</span></td>
+      <td><span class="ps">${fmtN(a.price)}</span></td>
+      <td><span class="pr">${fmtN(a.real)}</span></td>
+      <td>${cb}</td><td>${vb}</td>
+      <td><span class="nc">${note||'<span style="color:var(--border)">—</span>'}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+// ── MODAL ──
+function openModal(idx){
+  editIdx=idx;
+  const a=APTS.find(x=>x.idx===idx);
+  if(!a) return;
+  document.getElementById('mtitle').textContent=a.room+(a.guest?' · '+a.guest:'');
+  document.getElementById('mroom').value=a.room;
+  document.getElementById('mstatus').value=a.status;
+  document.getElementById('mguest').value=a.guest||'';
+  document.getElementById('mcheckin').value=a.checkin||'';
+  document.getElementById('mcheckout').value=a.checkout||'';
+  document.getElementById('mprice').value=a.price||'';
+  document.getElementById('mreal').value=a.real||'';
+  document.getElementById('mclean').value=a.clean||'clean';
+  document.getElementById('mcleannotes').value=a.cleanNotes||'';
+  document.getElementById('mvisadate').value=a.visaDate||'';
+  document.getElementById('mvisatype').value=a.visaType||'';
+  document.getElementById('mvisanotes').value=a.visaNotes||'';
+  document.getElementById('msave').textContent='📋 Копировать строку для таблицы';
+  document.getElementById('ov').classList.add('open');
+}
+function openNew(){
+  editIdx=null;
+  document.getElementById('mtitle').textContent='Новая бронь';
+  document.getElementById('mroom').value=ROOMS[0];
+  document.getElementById('mstatus').value='occupied';
+  ['mguest','mcleannotes','mvisanotes'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('mcheckin').value=dv(TODAY);
+  ['mcheckout','mprice','mreal','mvisadate'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('mclean').value='clean';
+  document.getElementById('mvisatype').value='';
+  document.getElementById('msave').textContent='📋 Копировать строку для таблицы';
+  document.getElementById('ov').classList.add('open');
+}
+function closeM(){ document.getElementById('ov').classList.remove('open'); editIdx=null; }
+function ovc(e){ if(e.target===document.getElementById('ov')) closeM(); }
+
+function copyRow(){
+  const row = [
+    document.getElementById('mroom').value,
+    document.getElementById('mstatus').value,
+    document.getElementById('mguest').value.trim(),
+    document.getElementById('mcheckin').value,
+    document.getElementById('mcheckout').value,
+    document.getElementById('mprice').value||'0',
+    document.getElementById('mreal').value||'0',
+    document.getElementById('mclean').value,
+    document.getElementById('mcleannotes').value.trim(),
+    document.getElementById('mvisadate').value,
+    document.getElementById('mvisatype').value,
+    document.getElementById('mvisanotes').value.trim(),
+  ].join('\t');
+  navigator.clipboard.writeText(row).then(()=>{
+    document.getElementById('msave').textContent='✅ Скопировано! Вставьте в таблицу';
+    setTimeout(()=>{ document.getElementById('msave').textContent='📋 Копировать строку для таблицы'; },3000);
+  }).catch(()=>{
+    prompt('Скопируйте строку вручную (Ctrl+A, Ctrl+C):', row);
+  });
+}
+
+// ── CHESS ──
+function initChess(){
+  const f=new Date(TODAY); f.setDate(f.getDate()-7);
+  const t=new Date(TODAY); t.setDate(t.getDate()+60);
+  document.getElementById('cf').value=dv(f);
+  document.getElementById('ct').value=dv(t);
+}
+function cs(d){ const f=new Date(document.getElementById('cf').value),t=new Date(document.getElementById('ct').value); f.setDate(f.getDate()+d); t.setDate(t.getDate()+d); document.getElementById('cf').value=dv(f); document.getElementById('ct').value=dv(t); renderChess(); }
+function ctoday(){ const f=new Date(TODAY); f.setDate(f.getDate()-7); const t=new Date(TODAY); t.setDate(t.getDate()+60); document.getElementById('cf').value=dv(f); document.getElementById('ct').value=dv(t); renderChess(); }
+
+function renderChess(){
+  const fv=document.getElementById('cf').value,tv=document.getElementById('ct').value;
+  if(!fv||!tv) return;
+  const fd=new Date(fv); fd.setHours(0,0,0,0);
+  const td=new Date(tv); td.setHours(0,0,0,0);
+  const days=[]; const c=new Date(fd);
+  while(c<=td){ days.push(new Date(c)); c.setDate(c.getDate()+1); }
+  let h='';
+  h+=`<div class="chr"><div class="crl" style="color:var(--muted);font-size:10px;font-family:'DM Sans',sans-serif;cursor:default">Апартамент</div>`;
+  days.forEach(d=>{ const iT=d.getTime()===TODAY.getTime(),iW=d.getDay()===0||d.getDay()===6; h+=`<div class="cdl${iT?' tc':iW?' we':''}"><span class="dn">${d.getDate()}</span><span class="dm">${MRU[d.getMonth()]}</span></div>`; });
+  h+=`</div>`;
+  ROOMS.forEach(room=>{
+    const a=APTS.find(x=>x.room===room&&x.status==='occupied');
+    const ci=a?pd(a.checkin):null,co=a?pd(a.checkout):null;
+    h+=`<div class="crow"><div class="crl" onclick="openRoomM('${room}')">${room}</div>`;
+    days.forEach(d=>{
+      const iT=d.getTime()===TODAY.getTime();
+      let cls='fc',lbl='',tt='';
+      if(ci&&co&&d>=ci&&d<co){
+        if(d.getTime()===ci.getTime()){ cls='ci'; lbl='▶'; tt=`Заезд: ${a.guest||room}`; }
+        else if(d.getTime()===co.getTime()-864e5){ cls='co'; lbl='◀'; tt=`Выезд: ${a.guest||room}`; }
+        else{ cls='occ'; tt=a.guest||room; }
+      }
+      if(iT) cls+=' tcc';
+      h+=`<div class="cell ${cls}">${lbl}${tt?`<div class="tt">${tt}</div>`:''}</div>`;
+    });
+    h+=`</div>`;
+  });
+  document.getElementById('chess').innerHTML=h;
+}
+function openRoomM(room){
+  const a=APTS.find(x=>x.room===room&&x.status==='occupied');
+  if(a) openModal(a.idx); else{ openNew(); document.getElementById('mroom').value=room; document.getElementById('mtitle').textContent='Новая бронь · '+room; }
+}
+
+function showPage(id,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  btn.classList.add('active');
+  if(id==='chess') renderChess();
+}
+
+init();
+</script>
+</body>
+</html>
